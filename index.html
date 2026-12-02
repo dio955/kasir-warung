@@ -1,0 +1,1268 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Aplikasi Kasir Warung</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #eef2ee;
+        --surface: #ffffff;
+        --surface-2: #f4f7f4;
+        --ink: #17211a;
+        --ink-2: #4c5a50;
+        --ink-3: #84917f;
+        --line: #dce4dc;
+        --brand: #177245;
+        --brand-strong: #0f5c37;
+        --brand-soft: #e2f2e7;
+        --accent: #e07b1f;
+        --accent-soft: #fdeedd;
+        --danger: #c0392b;
+        --danger-soft: #fbe9e6;
+        --shadow: 0 10px 30px rgba(23, 33, 26, 0.10);
+        --radius: 14px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0e130f;
+          --surface: #171d18;
+          --surface-2: #1e2620;
+          --ink: #e8efe9;
+          --ink-2: #a9b8ab;
+          --ink-3: #74826f;
+          --line: #2a342c;
+          --brand: #2f9e63;
+          --brand-strong: #43b877;
+          --brand-soft: #1d3325;
+          --accent: #f0932b;
+          --accent-soft: #3a2a16;
+          --danger: #e06a5a;
+          --danger-soft: #3a201c;
+          --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+        -webkit-font-smoothing: antialiased;
+      }
+      button, input, select { font: inherit; color: inherit; }
+      button { cursor: pointer; }
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+
+      /* ---------- Header ---------- */
+      header {
+        position: sticky; top: 0; z-index: 40;
+        background: var(--surface);
+        border-bottom: 1px solid var(--line);
+      }
+      .header-in {
+        max-width: 1240px; margin: 0 auto; padding: 10px 16px;
+        display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+      }
+      .brand-mark {
+        display: flex; align-items: center; gap: 10px; min-width: 0;
+      }
+      .brand-mark .logo {
+        width: 38px; height: 38px; border-radius: 10px; flex: none;
+        background: var(--brand); color: #fff;
+        display: grid; place-items: center;
+      }
+      .brand-mark h1 { font-size: 17px; margin: 0; font-weight: 800; letter-spacing: -0.01em; }
+      .brand-mark p { margin: 0; font-size: 12px; color: var(--ink-2); }
+      nav.tabs {
+        display: flex; gap: 6px; margin-left: auto;
+        background: var(--surface-2); border: 1px solid var(--line);
+        border-radius: 999px; padding: 4px;
+      }
+      nav.tabs button {
+        border: 0; background: transparent; border-radius: 999px;
+        padding: 6px 16px; font-weight: 700; font-size: 13.5px; color: var(--ink-2);
+        min-height: 2.25rem;
+      }
+      nav.tabs button[aria-selected="true"] { background: var(--brand); color: #fff; }
+      .clock { font-size: 12.5px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+      @media (max-width: 640px) { .clock { display: none; } .brand-mark p { display: none; } }
+
+      main { max-width: 1240px; margin: 0 auto; padding: 16px; }
+      .view { display: none; }
+      .view.active { display: block; }
+
+      /* ---------- Kasir layout ---------- */
+      .kasir-grid {
+        display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start;
+      }
+      @media (max-width: 900px) { .kasir-grid { grid-template-columns: 1fr; } }
+
+      .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+      .search-wrap { position: relative; flex: 1 1 220px; }
+      .search-wrap svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-3); pointer-events: none; }
+      .search-wrap input {
+        width: 100%; padding: 10px 12px 10px 38px; border-radius: 12px;
+        border: 1px solid var(--line); background: var(--surface); font-size: 14.5px;
+      }
+      .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+      .chip {
+        border: 1px solid var(--line); background: var(--surface); color: var(--ink-2);
+        border-radius: 999px; padding: 7px 15px; font-weight: 700; font-size: 13px; min-height: 2.25rem;
+      }
+      .chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+      .menu-grid {
+        display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 12px;
+      }
+      .menu-card {
+        background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+        padding: 12px; text-align: left; display: flex; flex-direction: column; gap: 8px;
+        transition: border-color .15s ease, transform .15s ease;
+      }
+      .menu-card:hover { border-color: var(--brand); }
+      .menu-card:active { transform: scale(0.98); }
+      .tile {
+        height: 64px; border-radius: 10px; display: grid; place-items: center;
+        font-weight: 800; font-size: 22px; letter-spacing: .02em;
+      }
+      .tile.c-makanan { background: var(--accent-soft); color: var(--accent); }
+      .tile.c-minuman { background: var(--brand-soft); color: var(--brand); }
+      .tile.c-snack { background: #f3e8f7; color: #8e44ad; }
+      .tile.c-paket { background: #e3ecfb; color: #2f5fb3; }
+      .tile.c-lainnya { background: var(--surface-2); color: var(--ink-2); }
+      @media (prefers-color-scheme: dark) {
+        .tile.c-snack { background: #33203d; color: #c58ae0; }
+        .tile.c-paket { background: #1d2c47; color: #84a9e8; }
+      }
+      .menu-card .m-name { font-weight: 700; font-size: 14.5px; line-height: 1.3; }
+      .menu-card .m-cat { font-size: 11.5px; color: var(--ink-3); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+      .menu-card .m-row { display: flex; align-items: center; justify-content: space-between; margin-top: auto; }
+      .menu-card .m-price { font-weight: 800; font-size: 14.5px; color: var(--brand-strong); }
+      .add-badge {
+        width: 32px; height: 32px; border-radius: 50%; border: 0; flex: none;
+        background: var(--brand); color: #fff; display: grid; place-items: center; font-size: 18px; font-weight: 700;
+      }
+      .in-cart-badge {
+        background: var(--accent); color: #fff; font-size: 12px; font-weight: 800;
+        border-radius: 999px; padding: 3px 9px;
+      }
+      .empty-note { color: var(--ink-2); font-size: 14px; padding: 28px 0; text-align: center; grid-column: 1 / -1; }
+
+      /* ---------- Order panel ---------- */
+      .order-panel {
+        background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+        box-shadow: var(--shadow); overflow: hidden;
+        position: sticky; top: 76px;
+      }
+      .order-head {
+        padding: 14px 16px; border-bottom: 1px solid var(--line);
+        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      }
+      .order-head h2 { margin: 0; font-size: 15.5px; font-weight: 800; }
+      .order-head .sub { font-size: 12px; color: var(--ink-2); }
+      .btn-ghost {
+        border: 1px solid var(--line); background: var(--surface-2); border-radius: 9px;
+        padding: 6px 12px; font-weight: 700; font-size: 12.5px; color: var(--ink-2); min-height: 2.25rem;
+      }
+      .btn-ghost:hover { color: var(--danger); border-color: var(--danger); }
+      .order-items { max-height: 320px; overflow-y: auto; padding: 6px 16px; }
+      .order-empty { padding: 30px 16px; text-align: center; color: var(--ink-3); font-size: 13.5px; }
+      .order-empty svg { display: block; margin: 0 auto 8px; opacity: .55; }
+      .o-item {
+        display: grid; grid-template-columns: 1fr auto; gap: 4px 10px;
+        padding: 10px 0; border-bottom: 1px dashed var(--line);
+      }
+      .o-item:last-child { border-bottom: 0; }
+      .o-name { font-weight: 700; font-size: 13.5px; }
+      .o-unit { font-size: 12px; color: var(--ink-3); }
+      .o-line-total { font-weight: 800; font-size: 13.5px; text-align: right; }
+      .stepper { display: inline-flex; align-items: center; gap: 2px; grid-column: 1 / -1; margin-top: 2px; }
+      .stepper button {
+        width: 30px; height: 30px; min-height: 30px; border-radius: 8px; border: 1px solid var(--line);
+        background: var(--surface-2); font-weight: 800; font-size: 15px; display: grid; place-items: center;
+      }
+      .stepper .qty { min-width: 34px; text-align: center; font-weight: 800; font-size: 14px; }
+      .stepper .remove { margin-left: auto; color: var(--danger); border-color: transparent; background: transparent; font-size: 12.5px; width: auto; padding: 0 8px; }
+      .order-body { padding: 14px 16px; border-top: 1px solid var(--line); display: grid; gap: 12px; }
+      .field label { display: block; font-size: 12px; font-weight: 700; color: var(--ink-2); margin-bottom: 6px; letter-spacing: .03em; }
+      .field input, .field select {
+        width: 100%; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line);
+        background: var(--surface); font-size: 14px;
+      }
+      .pay-methods { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .pay-methods button {
+        border: 1px solid var(--line); background: var(--surface-2); border-radius: 10px;
+        padding: 9px; font-weight: 800; font-size: 13.5px; min-height: 2.5rem;
+      }
+      .pay-methods button[aria-pressed="true"] { background: var(--brand-soft); border-color: var(--brand); color: var(--brand-strong); }
+      .quick-cash { display: flex; gap: 6px; flex-wrap: wrap; }
+      .quick-cash button {
+        border: 1px solid var(--line); background: var(--surface); border-radius: 999px;
+        padding: 6px 12px; font-weight: 700; font-size: 12.5px; min-height: 2.25rem;
+      }
+      .quick-cash button:hover { border-color: var(--brand); color: var(--brand-strong); }
+      .sum-row { display: flex; justify-content: space-between; font-size: 13.5px; color: var(--ink-2); padding: 2px 0; }
+      .sum-row.total { font-size: 17px; font-weight: 800; color: var(--ink); border-top: 1px solid var(--line); padding-top: 10px; margin-top: 4px; }
+      .sum-row.change { font-weight: 800; color: var(--brand-strong); font-size: 15px; }
+      .sum-row.change.neg { color: var(--danger); }
+      .btn-pay {
+        width: 100%; border: 0; border-radius: 12px; padding: 14px;
+        background: var(--brand); color: #fff; font-weight: 800; font-size: 16px; min-height: 3.25rem;
+      }
+      .btn-pay:hover:not(:disabled) { background: var(--brand-strong); }
+      .btn-pay:disabled { opacity: .45; cursor: not-allowed; }
+
+      /* Mobile cart bar + sheet */
+      .mobile-bar {
+        display: none; position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 45;
+        background: var(--brand); color: #fff; border: 0; border-radius: 14px; padding: 14px 18px;
+        font-weight: 800; font-size: 15px; box-shadow: var(--shadow);
+        align-items: center; justify-content: space-between; min-height: 3.25rem;
+      }
+      @media (max-width: 900px) {
+        .mobile-bar { display: flex; }
+        .order-panel {
+          position: fixed; inset: auto 0 0 0; z-index: 60; border-radius: 18px 18px 0 0;
+          max-height: 88vh; overflow-y: auto; transform: translateY(105%); transition: transform .25s ease;
+        }
+        .order-panel.open { transform: translateY(0); }
+        .order-items { max-height: 30vh; }
+        main { padding-bottom: 96px; }
+      }
+      .sheet-close { display: none; }
+      @media (max-width: 900px) { .sheet-close { display: inline-grid; } }
+      .scrim {
+        display: none; position: fixed; inset: 0; background: rgba(10, 15, 11, .45); z-index: 55;
+      }
+      .scrim.show { display: block; }
+
+      /* ---------- Kelola menu ---------- */
+      .panel {
+        background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+        padding: 18px; margin-bottom: 16px;
+      }
+      .panel h2 { margin: 0 0 4px; font-size: 16.5px; font-weight: 800; }
+      .panel .hint { margin: 0 0 14px; font-size: 13px; color: var(--ink-2); }
+      .form-grid { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 10px; align-items: end; }
+      @media (max-width: 760px) { .form-grid { grid-template-columns: 1fr 1fr; } .form-grid .wide { grid-column: 1 / -1; } }
+      .btn-primary {
+        border: 0; background: var(--brand); color: #fff; border-radius: 10px;
+        padding: 10px 18px; font-weight: 800; font-size: 14px; min-height: 2.6rem; white-space: nowrap;
+      }
+      .btn-primary:hover { background: var(--brand-strong); }
+      .manage-list { display: grid; gap: 0; }
+      .manage-row {
+        display: grid; grid-template-columns: 44px 1fr auto auto; gap: 12px; align-items: center;
+        padding: 10px 0; border-bottom: 1px solid var(--line);
+      }
+      .manage-row:last-child { border-bottom: 0; }
+      .manage-row .tile { height: 44px; font-size: 15px; border-radius: 9px; }
+      .manage-row .mr-name { font-weight: 700; font-size: 14.5px; }
+      .manage-row .mr-cat { font-size: 12px; color: var(--ink-3); font-weight: 600; }
+      .price-edit { display: flex; align-items: center; gap: 6px; }
+      .price-edit input {
+        width: 110px; padding: 7px 10px; border-radius: 9px; border: 1px solid var(--line);
+        background: var(--surface); font-size: 13.5px; font-weight: 700; text-align: right;
+      }
+      .btn-del {
+        border: 1px solid var(--line); background: var(--surface); color: var(--danger);
+        border-radius: 9px; padding: 7px 12px; font-weight: 700; font-size: 12.5px; min-height: 2.25rem;
+      }
+      @media (max-width: 560px) {
+        .manage-row { grid-template-columns: 44px 1fr; }
+        .price-edit { grid-column: 2; }
+        .btn-del { grid-column: 2; justify-self: start; }
+      }
+
+      /* ---------- Laporan ---------- */
+      .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+      .stat {
+        background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px;
+      }
+      .stat .s-label { font-size: 12px; font-weight: 700; color: var(--ink-2); letter-spacing: .04em; text-transform: uppercase; }
+      .stat .s-value { font-size: 24px; font-weight: 800; margin-top: 4px; letter-spacing: -0.01em; }
+      .stat .s-sub { font-size: 12.5px; color: var(--ink-3); margin-top: 2px; }
+      .tx-row {
+        display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center;
+        padding: 11px 0; border-bottom: 1px solid var(--line);
+      }
+      .tx-row:last-child { border-bottom: 0; }
+      .tx-time { font-family: "JetBrains Mono", monospace; font-size: 12.5px; color: var(--ink-2); font-weight: 600; }
+      .tx-detail { font-size: 13.5px; }
+      .tx-detail .tx-items { color: var(--ink-2); font-size: 12.5px; }
+      .tx-total { font-weight: 800; font-size: 14.5px; text-align: right; }
+      .tx-method { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: var(--brand-soft); color: var(--brand-strong); }
+      .rank-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+      .rank-row:last-child { border-bottom: 0; }
+      .rank-row .r-name { font-weight: 700; flex: 1; }
+      .rank-row .r-qty { color: var(--ink-2); font-weight: 700; }
+      .rank-bar { height: 6px; border-radius: 3px; background: var(--brand); min-width: 4px; }
+
+      /* ---------- Receipt modal ---------- */
+      .modal-scrim {
+        display: none; position: fixed; inset: 0; z-index: 80; background: rgba(10, 15, 11, .55);
+        align-items: flex-start; justify-content: center; padding: 24px 14px; overflow-y: auto;
+      }
+      .modal-scrim.show { display: flex; }
+      .receipt {
+        background: #fff; color: #1c1c1c; width: 100%; max-width: 360px; border-radius: 6px;
+        padding: 22px 20px; font-family: "JetBrains Mono", monospace; font-size: 12.5px; line-height: 1.55;
+        box-shadow: var(--shadow);
+      }
+      .receipt h3 { text-align: center; margin: 0 0 2px; font-size: 15px; font-family: "Plus Jakarta Sans", sans-serif; font-weight: 800; }
+      .receipt .r-sub { text-align: center; color: #555; font-size: 11.5px; }
+      .receipt .r-line { border-top: 1px dashed #999; margin: 10px 0; }
+      .receipt .r-row { display: flex; justify-content: space-between; gap: 10px; }
+      .receipt .r-item-name { font-weight: 600; }
+      .receipt .r-total { font-weight: 700; font-size: 14px; }
+      .receipt .r-thanks { text-align: center; margin-top: 6px; color: #555; }
+      .receipt-actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+      .receipt-actions button {
+        flex: 1; border-radius: 10px; padding: 11px 10px; font-weight: 800; font-size: 13.5px;
+        border: 1px solid var(--line); background: var(--surface); color: var(--ink); min-height: 2.75rem;
+        font-family: "Plus Jakarta Sans", sans-serif;
+      }
+      .receipt-actions .primary { background: var(--brand); border-color: var(--brand); color: #fff; flex-basis: 100%; }
+      .toast {
+        position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 20px); z-index: 90;
+        background: var(--ink); color: var(--bg); padding: 11px 18px; border-radius: 999px;
+        font-weight: 700; font-size: 13.5px; opacity: 0; pointer-events: none; transition: all .25s ease;
+      }
+      .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+      /* ---------- Penyimpanan perangkat ---------- */
+      .storage-badge {
+        display: inline-flex; align-items: center; gap: 7px;
+        font-size: 12px; font-weight: 700; color: var(--ink-2);
+        background: var(--surface-2); border: 1px solid var(--line);
+        border-radius: 999px; padding: 5px 12px; white-space: nowrap;
+      }
+      .storage-badge .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--brand); flex: none; }
+      .storage-badge.warn .dot { background: var(--danger); }
+      @media (max-width: 900px) { .storage-badge { display: none; } }
+      .data-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+      .btn-data {
+        border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+        border-radius: 10px; padding: 9px 14px; font-weight: 700; font-size: 13px; min-height: 2.5rem;
+      }
+      .btn-data:hover { border-color: var(--brand); color: var(--brand-strong); }
+      .btn-data.danger { color: var(--danger); }
+      .btn-data.danger:hover { border-color: var(--danger); color: var(--danger); }
+      .btn-data.armed { background: var(--danger); border-color: var(--danger); color: #fff; }
+      .day-row {
+        display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px;
+      }
+      .day-row:last-child { border-bottom: 0; }
+      .day-row .d-date { font-weight: 700; }
+      .day-row .d-meta { color: var(--ink-2); font-size: 12.5px; }
+      .day-row .d-omzet { font-weight: 800; }
+      @media (prefers-reduced-motion: reduce) {
+        * { transition: none !important; }
+      }
+    </style>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#1b9e57">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('sw.js').catch(function (e) { console.warn('SW gagal:', e); });
+        });
+      }
+    </script>
+  </head>
+  <body>
+    <header>
+      <div class="header-in">
+        <div class="brand-mark">
+          <span class="logo" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
+          </span>
+          <div>
+            <h1>Kasir Warung</h1>
+            <p id="shop-line">Warung Makan &amp; Kedai Kopi</p>
+          </div>
+        </div>
+        <span class="storage-badge" id="storage-badge" title="Menu dan riwayat transaksi tersimpan otomatis di perangkat ini"><span class="dot" aria-hidden="true"></span><span id="storage-badge-text">Tersimpan di perangkat</span></span>
+        <span class="clock" id="clock"></span>
+        <nav class="tabs" role="tablist" aria-label="Navigasi utama">
+          <button role="tab" id="tab-kasir" aria-selected="true" data-view="kasir">Kasir</button>
+          <button role="tab" id="tab-menu" aria-selected="false" data-view="menu">Kelola Menu</button>
+          <button role="tab" id="tab-laporan" aria-selected="false" data-view="laporan">Laporan</button>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <!-- ============ KASIR ============ -->
+      <section class="view active" id="view-kasir" role="tabpanel" aria-labelledby="tab-kasir">
+        <div class="kasir-grid">
+          <div>
+            <div class="toolbar">
+              <div class="search-wrap">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input type="search" id="search" placeholder="Cari menu… (mis. nasi, kopi, gorengan)" aria-label="Cari menu" />
+              </div>
+            </div>
+            <div class="chips" id="chips" role="group" aria-label="Filter kategori"></div>
+            <div class="menu-grid" id="menu-grid"></div>
+          </div>
+
+          <aside class="order-panel" id="order-panel" aria-label="Pesanan saat ini">
+            <div class="order-head">
+              <div>
+                <h2>Pesanan</h2>
+                <span class="sub" id="order-sub">Belum ada item</span>
+              </div>
+              <div style="display:flex; gap:6px;">
+                <button class="btn-ghost sheet-close" id="sheet-close" aria-label="Tutup panel pesanan">Tutup</button>
+                <button class="btn-ghost" id="btn-clear">Bersihkan</button>
+              </div>
+            </div>
+            <div class="order-items" id="order-items"></div>
+            <div class="order-body">
+              <div class="field">
+                <label for="cust-name">Nama pelanggan / nomor meja (opsional)</label>
+                <input type="text" id="cust-name" placeholder="cth. Meja 3 / Budi" />
+              </div>
+              <div class="field">
+                <label>Metode pembayaran</label>
+                <div class="pay-methods">
+                  <button type="button" id="pm-tunai" aria-pressed="true">Tunai</button>
+                  <button type="button" id="pm-nontunai" aria-pressed="false">QRIS / Transfer</button>
+                </div>
+              </div>
+              <div class="field">
+                <label for="discount">Diskon (%)</label>
+                <input type="number" id="discount" min="0" max="100" step="1" value="0" inputmode="numeric" />
+              </div>
+              <div class="field" id="cash-field">
+                <label for="cash">Uang diterima (Rp)</label>
+                <input type="number" id="cash" min="0" step="500" placeholder="0" inputmode="numeric" />
+                <div class="quick-cash" style="margin-top:8px;">
+                  <button type="button" data-cash="pas">Uang Pas</button>
+                  <button type="button" data-cash="10000">10 rb</button>
+                  <button type="button" data-cash="20000">20 rb</button>
+                  <button type="button" data-cash="50000">50 rb</button>
+                  <button type="button" data-cash="100000">100 rb</button>
+                </div>
+              </div>
+              <div>
+                <div class="sum-row"><span>Subtotal</span><span id="sum-sub">Rp0</span></div>
+                <div class="sum-row" id="sum-disc-row" style="display:none;"><span>Diskon</span><span id="sum-disc">−Rp0</span></div>
+                <div class="sum-row total"><span>Total Bayar</span><span id="sum-total">Rp0</span></div>
+                <div class="sum-row change" id="sum-change-row" style="display:none;"><span>Kembalian</span><span id="sum-change">Rp0</span></div>
+              </div>
+              <button class="btn-pay" id="btn-pay" disabled>Bayar</button>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ============ KELOLA MENU ============ -->
+      <section class="view" id="view-menu" role="tabpanel" aria-labelledby="tab-menu">
+        <div class="panel">
+          <h2>Tambah Menu Baru</h2>
+          <p class="hint">Menu yang ditambahkan langsung muncul di halaman kasir dan tersimpan permanen di perangkat ini — tidak hilang saat aplikasi ditutup.</p>
+          <form class="form-grid" id="form-add">
+            <div class="field wide">
+              <label for="new-name">Nama menu</label>
+              <input type="text" id="new-name" placeholder="cth. Soto Ayam Lamongan" required />
+            </div>
+            <div class="field">
+              <label for="new-price">Harga (Rp)</label>
+              <input type="number" id="new-price" min="500" step="500" placeholder="15000" required inputmode="numeric" />
+            </div>
+            <div class="field">
+              <label for="new-cat">Kategori</label>
+              <select id="new-cat">
+                <option value="Makanan">Makanan</option>
+                <option value="Minuman">Minuman</option>
+                <option value="Snack">Snack</option>
+                <option value="Paket">Paket</option>
+                <option value="Lainnya">Lainnya</option>
+              </select>
+            </div>
+            <button type="submit" class="btn-primary">+ Tambah Menu</button>
+          </form>
+        </div>
+        <div class="panel">
+          <h2>Daftar Menu</h2>
+          <p class="hint">Ubah harga langsung di kolom harga, lalu tekan Enter. Perubahan berlaku seketika di kasir dan langsung tersimpan di perangkat.</p>
+          <div class="manage-list" id="manage-list"></div>
+        </div>
+      </section>
+
+      <!-- ============ LAPORAN ============ -->
+      <section class="view" id="view-laporan" role="tabpanel" aria-labelledby="tab-laporan">
+        <div class="stat-grid">
+          <div class="stat">
+            <div class="s-label">Omzet Hari Ini</div>
+            <div class="s-value" id="stat-omzet">Rp0</div>
+            <div class="s-sub" id="stat-omzet-sub">dari 0 transaksi</div>
+          </div>
+          <div class="stat">
+            <div class="s-label">Transaksi</div>
+            <div class="s-value" id="stat-tx">0</div>
+            <div class="s-sub" id="stat-tx-sub">—</div>
+          </div>
+          <div class="stat">
+            <div class="s-label">Item Terjual</div>
+            <div class="s-value" id="stat-items">0</div>
+            <div class="s-sub" id="stat-items-sub">—</div>
+          </div>
+          <div class="stat">
+            <div class="s-label">Rata-rata per Transaksi</div>
+            <div class="s-value" id="stat-avg">Rp0</div>
+            <div class="s-sub">nilai belanja rata-rata</div>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>Menu Terlaris</h2>
+          <p class="hint">Berdasarkan transaksi yang sudah dibayar hari ini.</p>
+          <div id="rank-list"><p class="hint" style="margin:0;">Belum ada penjualan.</p></div>
+        </div>
+        <div class="panel">
+          <h2>Riwayat Transaksi Hari Ini</h2>
+          <p class="hint">Transaksi terbaru di atas. Riwayat tersimpan permanen di perangkat ini, jadi tetap ada saat aplikasi dibuka lagi besok.</p>
+          <div id="tx-list"><p class="hint" style="margin:0;">Belum ada transaksi hari ini. Selesaikan pembayaran pertama di halaman Kasir.</p></div>
+        </div>
+        <div class="panel">
+          <h2>Ringkasan per Hari</h2>
+          <p class="hint">Omzet semua hari yang tercatat di perangkat ini.</p>
+          <div id="day-list"><p class="hint" style="margin:0;">Belum ada data penjualan.</p></div>
+        </div>
+        <div class="panel">
+          <h2>Data &amp; Cadangan</h2>
+          <p class="hint" id="storage-info">Menu dan riwayat transaksi tersimpan otomatis di perangkat ini (tanpa server). Data hanya ada di browser ini — kalau ganti HP/browser atau menghapus data browser, data ikut hilang. Unduh cadangan secara berkala sebagai pengaman, dan impor kembali kapan pun dibutuhkan.</p>
+          <div class="data-actions">
+            <button type="button" class="btn-data" id="btn-export">Unduh Cadangan (.json)</button>
+            <button type="button" class="btn-data" id="btn-import">Impor Cadangan</button>
+            <input type="file" id="import-file" accept="application/json,.json" hidden />
+            <button type="button" class="btn-data danger" id="btn-clear-history">Hapus Riwayat Transaksi</button>
+            <button type="button" class="btn-data danger" id="btn-reset-all">Atur Ulang Semua Data</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <button class="mobile-bar" id="mobile-bar">
+      <span id="mobile-bar-left">0 item</span>
+      <span id="mobile-bar-right">Lihat Pesanan • Rp0</span>
+    </button>
+    <div class="scrim" id="scrim"></div>
+
+    <!-- ============ STRUK ============ -->
+    <div class="modal-scrim" id="receipt-modal" role="dialog" aria-modal="true" aria-label="Struk pembayaran">
+      <div>
+        <div class="receipt" id="receipt"></div>
+        <div class="receipt-actions">
+          <button class="primary" id="btn-new-tx">Transaksi Baru</button>
+          <button id="btn-copy-receipt">Salin Struk</button>
+          <button id="btn-download-receipt">Unduh Struk</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <script>
+      "use strict";
+      var CATEGORIES = ["Semua", "Makanan", "Minuman", "Snack", "Paket", "Lainnya"];
+      var CAT_CLASS = { "Makanan": "c-makanan", "Minuman": "c-minuman", "Snack": "c-snack", "Paket": "c-paket", "Lainnya": "c-lainnya" };
+
+      var DEFAULT_MENU = [
+        { id: 1,  name: "Nasi Goreng Spesial",      price: 18000, cat: "Makanan" },
+        { id: 2,  name: "Mie Goreng Jawa",          price: 15000, cat: "Makanan" },
+        { id: 3,  name: "Ayam Geprek + Nasi",       price: 17000, cat: "Makanan" },
+        { id: 4,  name: "Ayam Goreng + Nasi",       price: 16000, cat: "Makanan" },
+        { id: 5,  name: "Soto Ayam + Nasi",         price: 15000, cat: "Makanan" },
+        { id: 6,  name: "Nasi Campur Komplit",      price: 20000, cat: "Makanan" },
+        { id: 7,  name: "Bakso Sapi",               price: 14000, cat: "Makanan" },
+        { id: 8,  name: "Nasi Putih",               price: 5000,  cat: "Makanan" },
+        { id: 9,  name: "Es Teh Manis",             price: 5000,  cat: "Minuman" },
+        { id: 10, name: "Es Jeruk",                 price: 7000,  cat: "Minuman" },
+        { id: 11, name: "Kopi Tubruk",              price: 8000,  cat: "Minuman" },
+        { id: 12, name: "Kopi Susu",                price: 12000, cat: "Minuman" },
+        { id: 13, name: "Teh Hangat",               price: 4000,  cat: "Minuman" },
+        { id: 14, name: "Air Mineral 600 ml",       price: 4000,  cat: "Minuman" },
+        { id: 15, name: "Gorengan (per pcs)",       price: 2000,  cat: "Snack" },
+        { id: 16, name: "Kerupuk",                  price: 2000,  cat: "Snack" },
+        { id: 17, name: "Pisang Goreng",            price: 10000, cat: "Snack" },
+        { id: 18, name: "Roti Bakar Cokelat",       price: 12000, cat: "Snack" },
+        { id: 19, name: "Paket Hemat 1 (Nasi Ayam + Es Teh)", price: 20000, cat: "Paket" },
+        { id: 20, name: "Paket Berdua (2 Nasi Goreng + 2 Es Teh)", price: 42000, cat: "Paket" }
+      ];
+      /* ---------- Penyimpanan permanen di perangkat (tanpa server) ---------- */
+      var STORAGE_KEY = "kasir-warung-data-v1";
+      var storageOK = true;
+      var menuItems = cloneDefaultMenu();
+      var nextId = 21;
+      var transactions = [];    // completed sales (tersimpan permanen di perangkat)
+
+      function cloneDefaultMenu() {
+        return DEFAULT_MENU.map(function (m) { return { id: m.id, name: m.name, price: m.price, cat: m.cat }; });
+      }
+      function storageAvailable() {
+        try {
+          var k = "__kw_test__";
+          window.localStorage.setItem(k, "1");
+          window.localStorage.removeItem(k);
+          return true;
+        } catch (e) { return false; }
+      }
+      function saveState() {
+        if (!storageOK) return;
+        try {
+          var data = {
+            v: 1,
+            savedAt: new Date().toISOString(),
+            nextId: nextId,
+            menuItems: menuItems,
+            transactions: transactions.map(function (t) {
+              var c = {};
+              for (var k in t) c[k] = t[k];
+              c.time = t.time instanceof Date ? t.time.toISOString() : t.time;
+              return c;
+            })
+          };
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+          updateStorageBadge();
+        } catch (e) {
+          storageOK = false;
+          updateStorageBadge();
+        }
+      }
+      function loadState() {
+        storageOK = storageAvailable();
+        if (!storageOK) { updateStorageBadge(); return; }
+        try {
+          var raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          var data = JSON.parse(raw);
+          if (data && Array.isArray(data.menuItems) && data.menuItems.length) {
+            menuItems = data.menuItems.filter(function (m) {
+              return m && typeof m.id === "number" && typeof m.name === "string" && typeof m.price === "number";
+            }).map(function (m) { return { id: m.id, name: m.name, price: m.price, cat: m.cat || "Lainnya" }; });
+            if (!menuItems.length) menuItems = cloneDefaultMenu();
+          }
+          if (data && typeof data.nextId === "number" && data.nextId > 0) {
+            nextId = data.nextId;
+          } else {
+            nextId = menuItems.reduce(function (mx, m) { return Math.max(mx, m.id); }, 0) + 1;
+          }
+          if (data && Array.isArray(data.transactions)) {
+            transactions = data.transactions.filter(function (t) {
+              return t && Array.isArray(t.items) && typeof t.total === "number";
+            }).map(function (t) {
+              var c = {};
+              for (var k in t) c[k] = t[k];
+              c.time = new Date(t.time);
+              if (isNaN(c.time.getTime())) c.time = new Date();
+              return c;
+            });
+          }
+        } catch (e) {
+          /* data rusak: mulai dari bawaan, jangan sampai kasir tidak bisa dibuka */
+          menuItems = cloneDefaultMenu();
+          transactions = [];
+          nextId = 21;
+        }
+        updateStorageBadge();
+      }
+      function updateStorageBadge() {
+        var badge = document.getElementById("storage-badge");
+        var txt = document.getElementById("storage-badge-text");
+        if (!badge || !txt) return;
+        if (!storageOK) {
+          badge.classList.add("warn");
+          txt.textContent = "Penyimpanan perangkat tidak tersedia";
+        } else {
+          badge.classList.remove("warn");
+          txt.textContent = "Tersimpan di perangkat • " + transactions.length + " transaksi";
+        }
+      }
+
+      var cart = {};            // id -> qty (keranjang aktif, hanya selama halaman terbuka)
+      var activeCat = "Semua";
+      var payMethod = "Tunai";
+      var lastReceipt = null;
+
+      var fmt = new Intl.NumberFormat("id-ID");
+      function rp(n) { return "Rp" + fmt.format(Math.round(n)); }
+      function initials(name) {
+        var words = name.replace(/[()]/g, "").split(/\s+/).filter(function (w) { return /^[A-Za-z]/.test(w); });
+        if (!words.length) return "?";
+        if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+        return (words[0][0] + words[1][0]).toUpperCase();
+      }
+      function byId(id) { return document.getElementById(id); }
+      function itemById(id) {
+        for (var i = 0; i < menuItems.length; i++) if (menuItems[i].id === id) return menuItems[i];
+        return null;
+      }
+      function toast(msg) {
+        var t = byId("toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        clearTimeout(t._timer);
+        t._timer = setTimeout(function () { t.classList.remove("show"); }, 2200);
+      }
+
+      /* ---------- Tabs ---------- */
+      var tabBtns = document.querySelectorAll("nav.tabs button");
+      tabBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          tabBtns.forEach(function (b) { b.setAttribute("aria-selected", b === btn ? "true" : "false"); });
+          document.querySelectorAll(".view").forEach(function (v) { v.classList.remove("active"); });
+          byId("view-" + btn.getAttribute("data-view")).classList.add("active");
+          byId("mobile-bar").style.display = btn.getAttribute("data-view") === "kasir" ? "" : "none";
+          if (btn.getAttribute("data-view") !== "kasir") closeSheet();
+          if (btn.getAttribute("data-view") === "laporan") renderReport();
+          if (btn.getAttribute("data-view") === "menu") renderManage();
+          window.scrollTo({ top: 0 });
+        });
+      });
+
+      /* ---------- Clock ---------- */
+      function tickClock() {
+        var now = new Date();
+        var days = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+        var months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+        byId("clock").textContent = days[now.getDay()] + ", " + now.getDate() + " " + months[now.getMonth()] + " " + now.getFullYear() +
+          " • " + String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+      }
+      tickClock();
+      setInterval(tickClock, 30000);
+
+      /* ---------- Menu grid ---------- */
+      function renderChips() {
+        var wrap = byId("chips");
+        wrap.innerHTML = "";
+        CATEGORIES.forEach(function (c) {
+          var b = document.createElement("button");
+          b.className = "chip";
+          b.textContent = c;
+          b.setAttribute("aria-pressed", c === activeCat ? "true" : "false");
+          b.addEventListener("click", function () { activeCat = c; renderChips(); renderMenu(); });
+          wrap.appendChild(b);
+        });
+      }
+      function renderMenu() {
+        var q = byId("search").value.trim().toLowerCase();
+        var grid = byId("menu-grid");
+        grid.innerHTML = "";
+        var shown = 0;
+        menuItems.forEach(function (item) {
+          if (activeCat !== "Semua" && item.cat !== activeCat) return;
+          if (q && item.name.toLowerCase().indexOf(q) === -1) return;
+          shown++;
+          var card = document.createElement("button");
+          card.className = "menu-card";
+          card.setAttribute("aria-label", "Tambah " + item.name + " ke pesanan");
+          var inCart = cart[item.id] || 0;
+          card.innerHTML =
+            '<span class="tile ' + (CAT_CLASS[item.cat] || "c-lainnya") + '">' + initials(item.name) + "</span>" +
+            '<span class="m-name">' + escapeHtml(item.name) + "</span>" +
+            '<span class="m-cat">' + item.cat + "</span>" +
+            '<span class="m-row"><span class="m-price">' + rp(item.price) + "</span>" +
+            (inCart > 0 ? '<span class="in-cart-badge">' + inCart + "× di pesanan</span>" : '<span class="add-badge" aria-hidden="true">+</span>') +
+            "</span>";
+          card.addEventListener("click", function () { addToCart(item.id); });
+          grid.appendChild(card);
+        });
+        if (!shown) {
+          var p = document.createElement("p");
+          p.className = "empty-note";
+          p.textContent = "Tidak ada menu yang cocok. Coba kata kunci lain atau tambah menu baru di tab Kelola Menu.";
+          grid.appendChild(p);
+        }
+      }
+      function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, function (ch) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+        });
+      }
+      byId("search").addEventListener("input", renderMenu);
+
+      /* ---------- Cart ---------- */
+      function cartEntries() {
+        return Object.keys(cart).map(function (k) {
+          var item = itemById(Number(k));
+          return item ? { item: item, qty: cart[k] } : null;
+        }).filter(Boolean);
+      }
+      function cartCount() { return cartEntries().reduce(function (s, e) { return s + e.qty; }, 0); }
+      function cartSubtotal() { return cartEntries().reduce(function (s, e) { return s + e.qty * e.item.price; }, 0); }
+      function discountPct() {
+        var v = parseFloat(byId("discount").value);
+        if (isNaN(v) || v < 0) return 0;
+        return Math.min(v, 100);
+      }
+      function totals() {
+        var sub = cartSubtotal();
+        var disc = Math.round(sub * discountPct() / 100);
+        return { sub: sub, disc: disc, total: sub - disc };
+      }
+      function cashGiven() {
+        var v = parseFloat(byId("cash").value);
+        return isNaN(v) || v < 0 ? 0 : v;
+      }
+      function addToCart(id) {
+        cart[id] = (cart[id] || 0) + 1;
+        renderMenu(); renderOrder();
+      }
+      function setQty(id, qty) {
+        if (qty <= 0) delete cart[id]; else cart[id] = qty;
+        renderMenu(); renderOrder();
+      }
+      function renderOrder() {
+        var entries = cartEntries();
+        var wrap = byId("order-items");
+        wrap.innerHTML = "";
+        if (!entries.length) {
+          wrap.innerHTML = '<div class="order-empty">' +
+            '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>' +
+            "Pesanan masih kosong.<br>Ketuk menu di sebelah kiri untuk menambahkan.</div>";
+        } else {
+          entries.forEach(function (e) {
+            var row = document.createElement("div");
+            row.className = "o-item";
+            row.innerHTML =
+              '<div><div class="o-name">' + escapeHtml(e.item.name) + '</div><div class="o-unit">' + rp(e.item.price) + " / item</div></div>" +
+              '<div class="o-line-total">' + rp(e.item.price * e.qty) + "</div>" +
+              '<div class="stepper">' +
+                '<button type="button" aria-label="Kurangi ' + escapeHtml(e.item.name) + '">−</button>' +
+                '<span class="qty">' + e.qty + "</span>" +
+                '<button type="button" aria-label="Tambah ' + escapeHtml(e.item.name) + '">+</button>' +
+                '<button type="button" class="remove">Hapus</button>' +
+              "</div>";
+            var btns = row.querySelectorAll(".stepper button");
+            btns[0].addEventListener("click", function () { setQty(e.item.id, e.qty - 1); });
+            btns[1].addEventListener("click", function () { setQty(e.item.id, e.qty + 1); });
+            btns[2].addEventListener("click", function () { setQty(e.item.id, 0); });
+            wrap.appendChild(row);
+          });
+        }
+        var t = totals();
+        var count = cartCount();
+        byId("order-sub").textContent = count ? count + " item • " + entries.length + " jenis menu" : "Belum ada item";
+        byId("sum-sub").textContent = rp(t.sub);
+        byId("sum-disc-row").style.display = t.disc > 0 ? "flex" : "none";
+        byId("sum-disc").textContent = "−" + rp(t.disc);
+        byId("sum-total").textContent = rp(t.total);
+
+        var isCash = payMethod === "Tunai";
+        byId("cash-field").style.display = isCash ? "block" : "none";
+        var changeRow = byId("sum-change-row");
+        var change = cashGiven() - t.total;
+        if (isCash && entries.length) {
+          changeRow.style.display = "flex";
+          byId("sum-change").textContent = change >= 0 ? rp(change) : "Kurang " + rp(-change);
+          changeRow.classList.toggle("neg", change < 0);
+        } else {
+          changeRow.style.display = "none";
+        }
+        var payBtn = byId("btn-pay");
+        var ok = entries.length > 0 && (!isCash || cashGiven() >= t.total);
+        payBtn.disabled = !ok;
+        payBtn.textContent = entries.length ? "Bayar • " + rp(t.total) : "Bayar";
+
+        byId("mobile-bar-left").textContent = count + " item";
+        byId("mobile-bar-right").textContent = "Lihat Pesanan • " + rp(t.total);
+        byId("mobile-bar").style.display = "";
+        if (!entries.length && window.innerWidth <= 900) { /* bar tetap tampil agar konsisten */ }
+      }
+      byId("discount").addEventListener("input", renderOrder);
+      byId("cash").addEventListener("input", renderOrder);
+      byId("btn-clear").addEventListener("click", function () {
+        if (!cartCount()) return;
+        cart = {};
+        byId("cash").value = "";
+        byId("discount").value = "0";
+        byId("cust-name").value = "";
+        renderMenu(); renderOrder();
+        toast("Pesanan dibersihkan.");
+      });
+      document.querySelectorAll(".quick-cash button").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var v = b.getAttribute("data-cash");
+          byId("cash").value = v === "pas" ? totals().total : v;
+          renderOrder();
+        });
+      });
+      function setPayMethod(m) {
+        payMethod = m;
+        byId("pm-tunai").setAttribute("aria-pressed", m === "Tunai" ? "true" : "false");
+        byId("pm-nontunai").setAttribute("aria-pressed", m === "Tunai" ? "false" : "true");
+        renderOrder();
+      }
+      byId("pm-tunai").addEventListener("click", function () { setPayMethod("Tunai"); });
+      byId("pm-nontunai").addEventListener("click", function () { setPayMethod("QRIS / Transfer"); });
+
+      /* ---------- Mobile sheet ---------- */
+      var panel = byId("order-panel"), scrim = byId("scrim");
+      function openSheet() { panel.classList.add("open"); scrim.classList.add("show"); }
+      function closeSheet() { panel.classList.remove("open"); scrim.classList.remove("show"); }
+      byId("mobile-bar").addEventListener("click", openSheet);
+      byId("sheet-close").addEventListener("click", closeSheet);
+      scrim.addEventListener("click", closeSheet);
+
+      /* ---------- Payment & receipt ---------- */
+      function pad2(n) { return String(n).padStart(2, "0"); }
+      function timeStr(d) { return pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds()); }
+      function dateStr(d) { return pad2(d.getDate()) + "/" + pad2(d.getMonth() + 1) + "/" + d.getFullYear(); }
+
+      byId("btn-pay").addEventListener("click", function () {
+        var entries = cartEntries();
+        if (!entries.length) return;
+        var t = totals();
+        var now = new Date();
+        var tx = {
+          no: "TRX-" + now.getFullYear() + pad2(now.getMonth() + 1) + pad2(now.getDate()) + "-" + pad2(now.getHours()) + pad2(now.getMinutes()) + pad2(now.getSeconds()),
+          time: now,
+          cust: byId("cust-name").value.trim(),
+          items: entries.map(function (e) { return { name: e.item.name, price: e.item.price, qty: e.qty }; }),
+          sub: t.sub, disc: t.disc, discPct: discountPct(), total: t.total,
+          method: payMethod,
+          cash: payMethod === "Tunai" ? cashGiven() : t.total,
+          change: payMethod === "Tunai" ? cashGiven() - t.total : 0
+        };
+        transactions.unshift(tx);
+        saveState();
+        lastReceipt = tx;
+        showReceipt(tx);
+        cart = {};
+        byId("cash").value = "";
+        byId("discount").value = "0";
+        byId("cust-name").value = "";
+        renderMenu(); renderOrder(); closeSheet();
+      });
+
+      function receiptText(tx) {
+        var lines = [];
+        lines.push("WARUNG MAKAN & KEDAI KOPI");
+        lines.push("Struk Pembayaran — " + tx.no);
+        lines.push(dateStr(tx.time) + " " + timeStr(tx.time));
+        if (tx.cust) lines.push("Pelanggan/Meja: " + tx.cust);
+        lines.push("--------------------------------");
+        tx.items.forEach(function (it) {
+          lines.push(it.name);
+          lines.push("  " + it.qty + " x " + rp(it.price) + " = " + rp(it.qty * it.price));
+        });
+        lines.push("--------------------------------");
+        lines.push("Subtotal : " + rp(tx.sub));
+        if (tx.disc > 0) lines.push("Diskon " + tx.discPct + "% : -" + rp(tx.disc));
+        lines.push("TOTAL    : " + rp(tx.total));
+        lines.push("Bayar (" + tx.method + ") : " + rp(tx.cash));
+        if (tx.method === "Tunai") lines.push("Kembalian: " + rp(tx.change));
+        lines.push("--------------------------------");
+        lines.push("Terima kasih sudah mampir!");
+        return lines.join("\n");
+      }
+      function showReceipt(tx) {
+        var r = byId("receipt");
+        var itemsHtml = tx.items.map(function (it) {
+          return '<div class="r-row"><span><span class="r-item-name">' + escapeHtml(it.name) + "</span><br>&nbsp;&nbsp;" +
+            it.qty + " x " + rp(it.price) + '</span><span>' + rp(it.qty * it.price) + "</span></div>";
+        }).join("");
+        r.innerHTML =
+          "<h3>Warung Makan &amp; Kedai Kopi</h3>" +
+          '<div class="r-sub">Struk Pembayaran • ' + tx.no + "<br>" + dateStr(tx.time) + " " + timeStr(tx.time) +
+          (tx.cust ? "<br>Pelanggan/Meja: " + escapeHtml(tx.cust) : "") + "</div>" +
+          '<div class="r-line"></div>' + itemsHtml +
+          '<div class="r-line"></div>' +
+          '<div class="r-row"><span>Subtotal</span><span>' + rp(tx.sub) + "</span></div>" +
+          (tx.disc > 0 ? '<div class="r-row"><span>Diskon ' + tx.discPct + '%</span><span>-' + rp(tx.disc) + "</span></div>" : "") +
+          '<div class="r-row r-total"><span>TOTAL</span><span>' + rp(tx.total) + "</span></div>" +
+          '<div class="r-row"><span>Bayar (' + tx.method + ')</span><span>' + rp(tx.cash) + "</span></div>" +
+          (tx.method === "Tunai" ? '<div class="r-row"><span>Kembalian</span><span>' + rp(tx.change) + "</span></div>" : "") +
+          '<div class="r-line"></div>' +
+          '<div class="r-thanks">Terima kasih sudah mampir!<br>Selamat menikmati.</div>';
+        byId("receipt-modal").classList.add("show");
+      }
+      byId("btn-new-tx").addEventListener("click", function () {
+        byId("receipt-modal").classList.remove("show");
+        toast("Siap untuk transaksi berikutnya.");
+      });
+      byId("btn-copy-receipt").addEventListener("click", function () {
+        if (!lastReceipt) return;
+        var text = receiptText(lastReceipt);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () { toast("Struk disalin."); }, function () { toast("Gagal menyalin struk."); });
+        } else { toast("Penyalinan tidak didukung di browser ini."); }
+      });
+      byId("btn-download-receipt").addEventListener("click", function () {
+        if (!lastReceipt) return;
+        var blob = new Blob([receiptText(lastReceipt)], { type: "text/plain;charset=utf-8" });
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "struk-" + lastReceipt.no + ".txt";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+        toast("Struk diunduh.");
+      });
+
+      /* ---------- Kelola menu ---------- */
+      function renderManage() {
+        var wrap = byId("manage-list");
+        wrap.innerHTML = "";
+        menuItems.forEach(function (item) {
+          var row = document.createElement("div");
+          row.className = "manage-row";
+          row.innerHTML =
+            '<span class="tile ' + (CAT_CLASS[item.cat] || "c-lainnya") + '">' + initials(item.name) + "</span>" +
+            '<div><div class="mr-name">' + escapeHtml(item.name) + '</div><div class="mr-cat">' + item.cat + "</div></div>" +
+            '<div class="price-edit"><span style="font-size:12.5px;color:var(--ink-3);font-weight:700;">Rp</span>' +
+            '<input type="number" min="0" step="500" value="' + item.price + '" aria-label="Harga ' + escapeHtml(item.name) + '"></div>' +
+            '<button class="btn-del" type="button">Hapus</button>';
+          var input = row.querySelector("input");
+          function commit() {
+            var v = parseFloat(input.value);
+            if (isNaN(v) || v < 0) { input.value = item.price; return; }
+            item.price = Math.round(v);
+            input.value = item.price;
+            saveState();
+            renderMenu(); renderOrder();
+            toast("Harga " + item.name + " diubah jadi " + rp(item.price) + ".");
+          }
+          input.addEventListener("change", commit);
+          input.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); commit(); input.blur(); } });
+          row.querySelector(".btn-del").addEventListener("click", function () {
+            menuItems = menuItems.filter(function (m) { return m.id !== item.id; });
+            delete cart[item.id];
+            saveState();
+            renderManage(); renderMenu(); renderOrder();
+            toast("Menu " + item.name + " dihapus.");
+          });
+          wrap.appendChild(row);
+        });
+      }
+      byId("form-add").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var name = byId("new-name").value.trim();
+        var price = parseFloat(byId("new-price").value);
+        var cat = byId("new-cat").value;
+        if (!name || isNaN(price) || price <= 0) { toast("Isi nama dan harga yang benar dulu ya."); return; }
+        menuItems.push({ id: nextId++, name: name, price: Math.round(price), cat: cat });
+        saveState();
+        byId("new-name").value = "";
+        byId("new-price").value = "";
+        renderManage(); renderMenu();
+        toast("Menu " + name + " ditambahkan.");
+      });
+
+      /* ---------- Laporan ---------- */
+      function sameDay(a, b) {
+        return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+      }
+      function renderReport() {
+        var now = new Date();
+        var todayTx = transactions.filter(function (t) { return sameDay(t.time, now); });
+        var omzet = todayTx.reduce(function (s, t) { return s + t.total; }, 0);
+        var itemCount = todayTx.reduce(function (s, t) {
+          return s + t.items.reduce(function (a, i) { return a + i.qty; }, 0);
+        }, 0);
+        byId("stat-omzet").textContent = rp(omzet);
+        byId("stat-omzet-sub").textContent = "dari " + todayTx.length + " transaksi hari ini";
+        byId("stat-tx").textContent = todayTx.length;
+        var cashCount = todayTx.filter(function (t) { return t.method === "Tunai"; }).length;
+        byId("stat-tx-sub").textContent = todayTx.length ? cashCount + " tunai • " + (todayTx.length - cashCount) + " QRIS/transfer" : "—";
+        byId("stat-items").textContent = itemCount;
+        byId("stat-items-sub").textContent = todayTx.length ? "dari " + new Set(todayTx.flatMap(function (t) { return t.items.map(function (i) { return i.name; }); })).size + " jenis menu" : "—";
+        byId("stat-avg").textContent = todayTx.length ? rp(omzet / todayTx.length) : "Rp0";
+
+        var rankMap = {};
+        todayTx.forEach(function (t) {
+          t.items.forEach(function (i) { rankMap[i.name] = (rankMap[i.name] || 0) + i.qty; });
+        });
+        var ranked = Object.keys(rankMap).map(function (k) { return { name: k, qty: rankMap[k] }; })
+          .sort(function (a, b) { return b.qty - a.qty; }).slice(0, 5);
+        var rankWrap = byId("rank-list");
+        if (!ranked.length) {
+          rankWrap.innerHTML = '<p class="hint" style="margin:0;">Belum ada penjualan.</p>';
+        } else {
+          var max = ranked[0].qty;
+          rankWrap.innerHTML = "";
+          ranked.forEach(function (r, idx) {
+            var row = document.createElement("div");
+            row.className = "rank-row";
+            row.innerHTML = '<span style="font-weight:800;color:var(--ink-3);width:20px;">' + (idx + 1) + "</span>" +
+              '<span class="r-name">' + escapeHtml(r.name) + '</span>' +
+              '<span class="rank-bar" style="width:' + Math.max(6, Math.round(r.qty / max * 90)) + 'px"></span>' +
+              '<span class="r-qty">' + r.qty + " terjual</span>";
+            rankWrap.appendChild(row);
+          });
+        }
+
+        var txWrap = byId("tx-list");
+        if (!todayTx.length) {
+          txWrap.innerHTML = '<p class="hint" style="margin:0;">Belum ada transaksi hari ini. Selesaikan pembayaran pertama di halaman Kasir.</p>';
+        } else {
+          txWrap.innerHTML = "";
+          todayTx.forEach(function (t) {
+            var row = document.createElement("div");
+            row.className = "tx-row";
+            var desc = t.items.map(function (i) { return i.qty + "× " + i.name; }).join(", ");
+            row.innerHTML =
+              '<span class="tx-time">' + timeStr(t.time) + "</span>" +
+              '<div class="tx-detail"><strong>' + t.no + "</strong> " +
+              '<span class="tx-method">' + t.method + "</span>" +
+              (t.cust ? ' <span style="color:var(--ink-2);">• ' + escapeHtml(t.cust) + "</span>" : "") +
+              '<div class="tx-items">' + escapeHtml(desc) + "</div></div>" +
+              '<span class="tx-total">' + rp(t.total) + "</span>";
+            txWrap.appendChild(row);
+          });
+        }
+
+        /* Ringkasan semua hari yang tersimpan */
+        var dayMap = {};
+        transactions.forEach(function (t) {
+          var key = t.time.getFullYear() + "-" + pad2(t.time.getMonth() + 1) + "-" + pad2(t.time.getDate());
+          if (!dayMap[key]) dayMap[key] = { date: t.time, count: 0, omzet: 0 };
+          dayMap[key].count++;
+          dayMap[key].omzet += t.total;
+        });
+        var days = Object.keys(dayMap).sort().reverse().map(function (k) { return dayMap[k]; });
+        var dayWrap = byId("day-list");
+        if (!days.length) {
+          dayWrap.innerHTML = '<p class="hint" style="margin:0;">Belum ada data penjualan.</p>';
+        } else {
+          dayWrap.innerHTML = "";
+          var dayNames = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+          var monthNames = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+          days.forEach(function (d) {
+            var row = document.createElement("div");
+            row.className = "day-row";
+            var label = sameDay(d.date, now) ? "Hari ini" :
+              dayNames[d.date.getDay()] + ", " + d.date.getDate() + " " + monthNames[d.date.getMonth()] + " " + d.date.getFullYear();
+            row.innerHTML =
+              '<div><div class="d-date">' + label + '</div><div class="d-meta">' + d.count + " transaksi</div></div>" +
+              '<span class="d-omzet">' + rp(d.omzet) + "</span>";
+            dayWrap.appendChild(row);
+          });
+        }
+
+        var info = byId("storage-info");
+        if (info) {
+          info.textContent = storageOK
+            ? "Tersimpan otomatis di perangkat ini (tanpa server): " + menuItems.length + " menu dan " + transactions.length +
+              " transaksi dari " + days.length + " hari. Data hanya ada di browser ini — kalau ganti HP/browser atau menghapus data browser, data ikut hilang. Unduh cadangan secara berkala sebagai pengaman, dan impor kembali kapan pun dibutuhkan."
+            : "Penyimpanan perangkat tidak tersedia di browser ini, jadi data hanya bertahan selama halaman terbuka. Unduh cadangan setelah selesai berjualan agar riwayat tidak hilang.";
+        }
+      }
+
+      /* ---------- Cadangan: ekspor / impor / hapus ---------- */
+      function armConfirm(btn, label, action) {
+        if (btn.getAttribute("data-armed") === "1") {
+          btn.removeAttribute("data-armed");
+          btn.classList.remove("armed");
+          btn.textContent = label;
+          action();
+          return;
+        }
+        btn.setAttribute("data-armed", "1");
+        btn.classList.add("armed");
+        btn.textContent = "Yakin? Klik sekali lagi";
+        setTimeout(function () {
+          btn.removeAttribute("data-armed");
+          btn.classList.remove("armed");
+          btn.textContent = label;
+        }, 4000);
+      }
+      byId("btn-export").addEventListener("click", function () {
+        var payload = {
+          app: "kasir-warung",
+          v: 1,
+          exportedAt: new Date().toISOString(),
+          nextId: nextId,
+          menuItems: menuItems,
+          transactions: transactions.map(function (t) {
+            var c = {};
+            for (var k in t) c[k] = t[k];
+            c.time = t.time instanceof Date ? t.time.toISOString() : t.time;
+            return c;
+          })
+        };
+        var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        var now = new Date();
+        a.download = "cadangan-kasir-warung-" + now.getFullYear() + pad2(now.getMonth() + 1) + pad2(now.getDate()) + ".json";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+        toast("Cadangan diunduh.");
+      });
+      byId("btn-import").addEventListener("click", function () { byId("import-file").click(); });
+      byId("import-file").addEventListener("change", function () {
+        var file = this.files && this.files[0];
+        this.value = "";
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function () {
+          try {
+            var data = JSON.parse(String(reader.result || ""));
+            if (!data || !Array.isArray(data.menuItems) || !Array.isArray(data.transactions)) {
+              toast("Berkas cadangan tidak valid.");
+              return;
+            }
+            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+            loadState();
+            cart = {};
+            byId("cash").value = "";
+            byId("discount").value = "0";
+            byId("cust-name").value = "";
+            renderChips(); renderMenu(); renderOrder(); renderManage(); renderReport();
+            toast("Cadangan dipulihkan: " + menuItems.length + " menu, " + transactions.length + " transaksi.");
+          } catch (e) {
+            toast("Gagal membaca berkas cadangan.");
+          }
+        };
+        reader.readAsText(file);
+      });
+      byId("btn-clear-history").addEventListener("click", function () {
+        var btn = this;
+        armConfirm(btn, "Hapus Riwayat Transaksi", function () {
+          transactions = [];
+          saveState();
+          renderReport();
+          toast("Riwayat transaksi dihapus. Daftar menu tidak berubah.");
+        });
+      });
+      byId("btn-reset-all").addEventListener("click", function () {
+        var btn = this;
+        armConfirm(btn, "Atur Ulang Semua Data", function () {
+          menuItems = cloneDefaultMenu();
+          transactions = [];
+          nextId = 21;
+          cart = {};
+          saveState();
+          renderChips(); renderMenu(); renderOrder(); renderManage(); renderReport();
+          toast("Semua data diatur ulang ke awal.");
+        });
+      });
+
+      /* ---------- Init ---------- */
+      loadState();
+      renderChips();
+      renderMenu();
+      renderOrder();
+      renderManage();
+      if (!storageOK) toast("Penyimpanan perangkat tidak tersedia — data hanya bertahan selama halaman terbuka.");
+    </script>
+  </body>
+</html>
